@@ -10,7 +10,7 @@ const PAGE_SIZE = 5;
 export function ProfilePage({ favorites }: { favorites: boolean }) {
   const { username = '' } = useParams();
   const [searchParams] = useSearchParams();
-  const { user } = useAuth();
+  const { user, status } = useAuth();
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
 
   const profileQuery = useQuery({
@@ -33,14 +33,20 @@ export function ProfilePage({ favorites }: { favorites: boolean }) {
   const base = `/profile/${encodeURIComponent(username)}`;
   const basePath = favorites ? `${base}/favorites` : base;
 
-  if (profileQuery.error) {
-    // Only .profile-page is rendered on failure so that a `.profile-page, .user-info` locator resolves to one element.
+  // Wait for auth to settle: FollowButton redirects guests to /register, so it must not be clickable while auth is loading.
+  if (!profile || status === 'loading') {
+    // Until the profile has loaded (or when it failed) render only .profile-page, never .user-info,
+    // so a `.profile-page, .user-info` locator always resolves to exactly one element.
     return (
       <div className="profile-page">
         <div className="container">
-          <ListErrors
-            errors={(profileQuery.error as { errors?: Record<string, string[]> }).errors}
-          />
+          {profileQuery.error && !profile ? (
+            <ListErrors
+              errors={(profileQuery.error as { errors?: Record<string, string[]> }).errors}
+            />
+          ) : (
+            <div className="loading-profile">Loading profile...</div>
+          )}
         </div>
       </div>
     );
@@ -52,19 +58,15 @@ export function ProfilePage({ favorites }: { favorites: boolean }) {
         <div className="container">
           <div className="row">
             <div className="col-xs-12 col-md-10 offset-md-1">
-              {profile ? (
-                <>
-                  <Avatar src={profile.image} className="user-img" alt={profile.username} />
-                  <h4>{profile.username}</h4>
-                  <p>{profile.bio ?? ''}</p>
-                </>
-              ) : null}
+              <Avatar src={profile.image} className="user-img" alt={profile.username} />
+              <h4>{profile.username}</h4>
+              <p>{profile.bio ?? ''}</p>
               {isOwn ? (
                 <Link to="/settings" className="btn btn-sm btn-outline-secondary action-btn">
                   <i className="ion-gear-a"></i> Edit Profile Settings
                 </Link>
               ) : (
-                profile && <FollowButton profile={profile} />
+                <FollowButton profile={profile} />
               )}
             </div>
           </div>
