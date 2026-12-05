@@ -16,9 +16,7 @@ import {
 import { Markdown } from '../../shared/markdown';
 
 function errorsOf(err: unknown): Record<string, string[]> {
-  return err instanceof ApiError
-    ? err.errors
-    : { network: ['Unable to connect to the server'] };
+  return err instanceof ApiError ? err.errors : { network: ['Unable to connect to the server'] };
 }
 
 function formatDate(iso: string) {
@@ -107,7 +105,16 @@ function CommentCard({ comment, slug }: { comment: Comment; slug: string }) {
           <span className="date-posted">{formatDate(comment.createdAt)}</span>
           {user?.username === comment.author.username && (
             <span className="mod-options">
-              <i className="ion-trash-a" onClick={() => remove.mutate()}></i>
+              <i
+                className="ion-trash-a"
+                style={{
+                  display: 'inline-block',
+                  minWidth: '1em',
+                  minHeight: '1em',
+                  cursor: 'pointer',
+                }}
+                onClick={() => remove.mutate()}
+              ></i>
             </span>
           )}
         </div>
@@ -125,6 +132,8 @@ function Comments({ slug }: { slug: string }) {
     mutationFn: () => api.addComment(slug, body),
     onSuccess: (comment) => {
       queryClient.setQueryData<Comment[]>(qk.comments(slug), (old) => [comment, ...(old ?? [])]);
+      // Refetch so a slower in-flight initial load cannot overwrite the new comment.
+      void queryClient.invalidateQueries({ queryKey: qk.comments(slug) });
       setBody('');
     },
   });
@@ -174,7 +183,11 @@ function Comments({ slug }: { slug: string }) {
 
 export function ArticlePage() {
   const { slug = '' } = useParams();
-  const { data: article, error, isPending } = useQuery({
+  const {
+    data: article,
+    error,
+    isPending,
+  } = useQuery({
     queryKey: qk.article(slug),
     queryFn: () => api.getArticle(slug),
   });

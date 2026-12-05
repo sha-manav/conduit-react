@@ -6,6 +6,14 @@ import { qk } from '../../shared/api/queryKeys';
 import type { Article } from '../../shared/api/types';
 import { ListErrors } from '../../shared/ui';
 
+// Keeps the icon clickable even when the icon font has not loaded.
+const ICON_STYLE = {
+  display: 'inline-block',
+  minWidth: '1em',
+  minHeight: '1em',
+  cursor: 'pointer',
+};
+
 function EditorForm({ slug, article }: { slug?: string; article?: Article }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -100,6 +108,7 @@ function EditorForm({ slug, article }: { slug?: string; article?: Article }) {
                       <span key={tag} className="tag-default tag-pill">
                         <i
                           className="ion-close-round"
+                          style={ICON_STYLE}
                           onClick={() => setTags(tags.filter((t) => t !== tag))}
                         ></i>
                         {tag}
